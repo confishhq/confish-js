@@ -210,6 +210,23 @@ app.post('/webhook', express.text({ type: '*/*' }), async (req, res) => {
 
 Both errors extend `WebhookVerificationError` if you don't need to distinguish them. The verifier uses constant-time comparison and rejects timestamps older than 5 minutes by default (override with `toleranceSeconds`). Always pass the **raw, unparsed body** — re-serializing parsed JSON breaks verification.
 
+## Limits
+
+The API enforces these limits. Going over one returns a `422`, surfaced as a `ValidationError`.
+
+| What | Limit |
+|---|---|
+| Log message | 1,000 characters |
+| Log context | 64 KB per entry, measured as JSON |
+| Log batch | 100 entries per request |
+| Action progress data | 16 KB per update, measured as JSON |
+| Action result | 64 KB, measured as JSON |
+| Action timeline | The 100 most recent progress updates are kept |
+| String config value | 255 characters |
+| Array config value | 500 items; string items up to 255 characters |
+
+Log batches are all-or-nothing: one entry over a limit makes `writeBatch` throw and stores none of the batch. Keep very large payloads, such as multi-megabyte dumps, out of log context.
+
 ## Errors
 
 Every failed request throws a typed error you can match on:
